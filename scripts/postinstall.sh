@@ -1000,6 +1000,18 @@ if (( bass_cpu < 1 )); then
     exit 1
 fi
 
+# audio and usb controller IRQs off the last core, resets every boot
+want="0-$(( bass_cpu - 1 ))"
+files=()
+for n in $(awk -F: "/snd_hda_intel|xhci_hcd/ {print \$1}" /proc/interrupts); do
+    f=/proc/irq/$n/smp_affinity_list
+    [[ $(<"$f") == "$want" ]] || files+=("$f")
+done
+if (( ${#files[@]} )); then
+    if [ -t 0 ]; then sudo_cmd=(sudo); else sudo_cmd=(sudo -A); fi
+    echo "$want" | "${sudo_cmd[@]}" tee "${files[@]}" >/dev/null
+fi
+
 # pipewire off while osu running
 bash -ic "au off" >/dev/null 2>&1
 
