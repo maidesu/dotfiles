@@ -945,6 +945,8 @@ step_gamemode()
 
 cat >"$HOME/.local/bin/osu" <<'"'"'EOF'"'"'
 #!/usr/bin/env bash
+osu_pid=$$
+
 unset SDL_IM_MODULE
 unset GTK_IM_MODULE
 unset QT_IM_MODULE
@@ -992,18 +994,30 @@ export __GL_THREADED_OPTIMIZATIONS=0
 #export SDL_VIDEO_DRIVER=offscreen
 #export SDL_AUDIO_DRIVER=dummy
 
-# pipewire off while osu running, detached watcher turns it back on after exit
+bass_cpu=$(( $(nproc) - 1 ))
+if (( bass_cpu < 1 )); then
+    echo "need at least 2 cpus to keep the last one for BASS, have $(nproc)" >&2
+    exit 1
+fi
+
+# pipewire off while osu running
 bash -ic "au off" >/dev/null 2>&1
-osu_pid=$$
+
+# detached osu watcher
 ( (
     trap "" HUP
     while kill -0 "$osu_pid" 2>/dev/null; do
+        # assume BASS is the only RR thread and move it to the last core
+        ps -L -o tid=,cls= -p "$osu_pid" 2>/dev/null | while read -r tid cls; do
+            [[ $cls == RR ]] && taskset -cp "$bass_cpu" "$tid" >/dev/null 2>&1
+        done
         sleep 2
     done
+    # pipewire on after osu exited
     bash -ic "au on" >/dev/null 2>&1
 ) & )
 
-exec gamemoderun /usr/local/bin/osu "$@"
+exec taskset -c "0-$(( bass_cpu - 1 ))" gamemoderun /usr/local/bin/osu "$@"
 EOF
 
 chmod 0755 "$HOME/.local/bin/osu"
