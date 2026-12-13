@@ -992,6 +992,17 @@ export __GL_THREADED_OPTIMIZATIONS=0
 #export SDL_VIDEO_DRIVER=offscreen
 #export SDL_AUDIO_DRIVER=dummy
 
+# pipewire off while osu running, detached watcher turns it back on after exit
+bash -ic "au off" >/dev/null 2>&1
+osu_pid=$$
+( (
+    trap "" HUP
+    while kill -0 "$osu_pid" 2>/dev/null; do
+        sleep 2
+    done
+    bash -ic "au on" >/dev/null 2>&1
+) & )
+
 exec gamemoderun /usr/local/bin/osu "$@"
 EOF
 
