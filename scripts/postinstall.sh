@@ -854,37 +854,73 @@ step_appimages()
     install -d -m 0755 "$bin_dir" "$opt_dir"
 
     # osu!
-    local osu_url
-    osu_url="$(
-        curl -fsSL https://api.github.com/repos/ppy/osu/releases \
+    local osu_url osu_digest
+    IFS=$'\t' read -r osu_url osu_digest < <(
+        curl -fsSL --max-time 30 https://api.github.com/repos/ppy/osu/releases \
         | jq -r '
-            map(select(.prerelease == true))
+            map(select(any(.assets[]; .name | test("AppImage$"))))
             | sort_by(.published_at)
             | last
             | .assets[]
             | select(.name | test("AppImage$"))
-            | .browser_download_url
+            | [.browser_download_url, (.digest // "")]
+            | @tsv
         ' 2>/dev/null
-    )"
+    ) || true
 
-    if [[ -z "$osu_url" || "$osu_url" == "null" ]]; then
-        osu_url="https://github.com/ppy/osu/releases/latest/download/osu.AppImage"
-    fi
-
-    local osu_tmpdir
-    osu_tmpdir="$(mktemp -d)"
-    local osu_appimage="$osu_tmpdir/osu.AppImage"
     local osu_optdir="$opt_dir/osu"
     local osu_wrapper="$bin_dir/osu"
+    local osu_stamp="$osu_optdir/.appimage-digest"
+    local osu_skip=0
 
-    curl -fL --retry 3 --retry-delay 1 "$osu_url" -o "$osu_appimage"
-    chmod +x "$osu_appimage"
+    # fallback is latest stable only, may downgrade an installed version
+    if [[ -z "$osu_url" ]]; then
+        if [[ -x "$osu_optdir/AppRun" ]]; then
+            echo "osu: release lookup failed, keeping existing install" >&2
+            osu_skip=1
+        else
+            osu_url="https://github.com/ppy/osu/releases/latest/download/osu.AppImage"
+            osu_digest=""
+        fi
+    fi
 
-    ( cd "$osu_tmpdir" && ./osu.AppImage --appimage-extract >/dev/null )
+    if (( osu_skip )); then
+        :
+    elif [[ -n "$osu_digest" && -x "$osu_optdir/AppRun" &&
+        "$(cat "$osu_stamp" 2>/dev/null)" == "$osu_digest" ]]; then
+        echo "osu: already at ${osu_url##*/download/} ($osu_digest), skipping download"
+    else
+        local osu_tmpdir
+        osu_tmpdir="$(mktemp -d)"
+        local osu_appimage="$osu_tmpdir/osu.AppImage"
 
-    rm -rf "$osu_optdir"
-    mv "$osu_tmpdir/squashfs-root" "$osu_optdir"
-    chmod +x "$osu_optdir/AppRun"
+        if ! curl -fL --retry 3 --retry-delay 1 "$osu_url" -o "$osu_appimage"; then
+            echo "osu: download failed, leaving $osu_optdir unchanged" >&2
+            rm -rf "$osu_tmpdir"
+            return 1
+        fi
+
+        if [[ "$osu_digest" == sha256:* ]] &&
+            ! echo "${osu_digest#sha256:}  $osu_appimage" | sha256sum -c --quiet -; then
+            echo "osu: sha256 mismatch, leaving $osu_optdir unchanged" >&2
+            rm -rf "$osu_tmpdir"
+            return 1
+        fi
+
+        chmod +x "$osu_appimage"
+        if ! ( cd "$osu_tmpdir" && ./osu.AppImage --appimage-extract >/dev/null ); then
+            echo "osu: extract failed, leaving $osu_optdir unchanged" >&2
+            rm -rf "$osu_tmpdir"
+            return 1
+        fi
+
+        rm -rf "$osu_optdir"
+        mv "$osu_tmpdir/squashfs-root" "$osu_optdir"
+        chmod +x "$osu_optdir/AppRun"
+        [[ -n "$osu_digest" ]] && printf '%s\n' "$osu_digest" >"$osu_stamp"
+
+        rm -rf "$osu_tmpdir"
+    fi
 
     cat >"$osu_wrapper" <<EOF
 #!/usr/bin/env bash
@@ -892,7 +928,9 @@ exec "$osu_optdir/AppRun" "\$@"
 EOF
     chmod 0755 "$osu_wrapper"
 
-    rm -rf "$osu_tmpdir"
+    if (( osu_skip )); then
+        return 1
+    fi
 }
 
 step_gamemode()
