@@ -257,6 +257,7 @@ step_i3()
         lightdm-gtk-greeter \
         lightdm-gtk-greeter-settings \
         mate-polkit \
+        zenity \
         pipewire-audio \
         pavucontrol \
         xdg-desktop-portal \
@@ -296,6 +297,7 @@ chmod 0755 "$HOME/.xsession"
 
 cat >"$HOME/.xsessionrc" <<'"'"'EOF'"'"'
 export __GL_SYNC_DISPLAY_DEVICE=DP-4
+export SUDO_ASKPASS="$HOME/.local/bin/zenity-askpass"
 EOF
 chmod 0644 "$HOME/.xsessionrc"
 
@@ -307,6 +309,13 @@ cmd=$(dmenu_path | dmenu "$@") || exit
 exec setsid -f "${SHELL:-/bin/sh}" -c "$cmd" </dev/null >/dev/null 2>&1
 EOF
 chmod 0755 "$HOME/.local/bin/lmenu"
+
+cat >"$HOME/.local/bin/zenity-askpass" <<'"'"'EOF'"'"'
+#!/bin/sh
+# SUDO_ASKPASS helper: sudo -A asks for the password in a dialog
+exec zenity --password --title="${1:-sudo password}"
+EOF
+chmod 0755 "$HOME/.local/bin/zenity-askpass"
 
 mkdir -p "$HOME/.config/kitty"
 grep -q "^enable_audio_bell " "$HOME/.config/kitty/kitty.conf" 2>/dev/null \
