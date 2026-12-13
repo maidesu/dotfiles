@@ -273,6 +273,8 @@ step_i3()
     fi
 
     install -d -m 0755 /etc/lightdm/lightdm-gtk-greeter.conf.d
+    # greeter's AppArmor profile (2.0.9-3+) only allows /usr/share/desktop-base/** for images
+    install -d -m 0755 /usr/share/desktop-base/mai-theme/login
 
     cat >/etc/lightdm/lightdm-gtk-greeter.conf.d/10-background.conf <<'EOF'
 [greeter]
@@ -281,7 +283,7 @@ user-background=false
 active-monitor=DP-4
 
 [monitor: DP-4]
-background=/usr/local/share/lightdm/background.png
+background=/usr/share/desktop-base/mai-theme/login/background.png
 user-background=false
 EOF
 
