@@ -121,6 +121,32 @@ u()
     return "$status"
 }
 
+solo()
+{
+    local connectors=(
+        /sys/class/drm/card0-{DP-1,DP-2,HDMI-A-1}/status
+    )
+
+    case $1:${2:-0} in
+        on:0)
+            echo off | sudo tee "${connectors[@]}" >/dev/null
+            ;;
+        on:1)
+            xrandr --output DP-2 --off --output DP-0 --off --output HDMI-0 --off
+            ;;
+        off:0)
+            echo detect | sudo tee "${connectors[@]}" >/dev/null
+            ;;
+        off:1)
+            "$HOME/.config/i3/peripherals.sh"
+            ;;
+        *)
+            printf "usage: solo {on|off} [0|1]\n" >&2
+            return 2
+            ;;
+    esac
+}
+
 
 if [ -f ~/.git_functions ]; then
     . ~/.git_functions
