@@ -201,6 +201,26 @@ step_keyring()
         libpam-gnome-keyring
 }
 
+step_sshd()
+{
+    apt install -y openssh-server
+
+    install -d -m 0755 /etc/ssh/sshd_config.d
+    cat >/etc/ssh/sshd_config.d/30-mai-lan-pw.conf <<'EOF'
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+UsePAM yes
+AllowUsers mai@192.168.0.0/24 mai@fe80::/10
+
+Match Address 192.168.0.0/24
+    PasswordAuthentication yes
+    KbdInteractiveAuthentication yes
+EOF
+
+    /usr/sbin/sshd -t || die "sshd config check failed."
+    systemctl reload-or-restart ssh.service
+}
+
 step_r8125()
 {
     apt install -y dkms mokutil
@@ -1093,6 +1113,7 @@ main()
             step_base_packages
             step_gpg
             step_keyring
+            step_sshd
 
             step_swapfile
 
@@ -1136,6 +1157,7 @@ main()
             step_base_packages
             step_gpg
             step_keyring
+            step_sshd
 
             step_swapfile
 
