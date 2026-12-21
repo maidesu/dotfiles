@@ -724,6 +724,13 @@ EOS
     rm -f "$tmp"
 }
 
+step_rust()
+{
+    apt install -y \
+        rust-all \
+        rust-src
+}
+
 step_docker()
 {
     local docker_codename="$CODENAME"
@@ -1138,6 +1145,7 @@ main()
             step_bash_functions
 
             step_python
+            step_rust
             step_docker
 
             step_vscodium
@@ -1187,6 +1195,7 @@ main()
             step_bash_functions
 
             step_python
+            step_rust
             step_docker
 
             step_vscodium

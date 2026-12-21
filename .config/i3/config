@@ -192,7 +192,7 @@ bar {
         #output primary
         tray_output primary
         #mode hide
-        status_command ~/.cargo/bin/i3status-rs ~/.config/i3status-rust/config.toml
+        status_command ~/.local/bin/i3status-rs ~/.config/i3status-rust/config.toml
 }
 
 
