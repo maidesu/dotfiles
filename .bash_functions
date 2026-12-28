@@ -72,7 +72,7 @@ u()
     run_update()
     {
         printf '\n==> %s\n' "$*"
-        "$@" || status=$?
+        "$@" || { status=$?; return "$status"; }
     }
 
     run_update sudo apt update
