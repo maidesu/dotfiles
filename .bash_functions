@@ -66,7 +66,6 @@ au()
 
 u()
 {
-    local node_major
     local status=0
 
     run_update()
@@ -81,19 +80,8 @@ u()
     command -v flatpak >/dev/null 2>&1 &&
         run_update sudo flatpak update
 
-    if ! command -v nvm >/dev/null 2>&1 &&
-        [ -s "$HOME/.nvm/nvm.sh" ]; then
-        . "$HOME/.nvm/nvm.sh"
-    fi
-    if command -v nvm >/dev/null 2>&1; then
-        node_major="$(nvm current 2>/dev/null |
-            sed -nE 's/^v([0-9]+)(\..*)?$/\1/p')"
-        if [ -n "$node_major" ]; then
-            run_update nvm install --default \
-                --reinstall-packages-from=current "$node_major"
-            run_update nvm install-latest-npm
-        fi
-    fi
+    command -v nvm >/dev/null 2>&1 &&
+        run_update nvm install --lts --reinstall-packages-from=current
     command -v npm >/dev/null 2>&1 &&
         run_update npm update -g
 
