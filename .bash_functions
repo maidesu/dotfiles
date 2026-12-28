@@ -80,8 +80,14 @@ u()
     command -v flatpak >/dev/null 2>&1 &&
         run_update sudo flatpak update
 
-    command -v nvm >/dev/null 2>&1 &&
-        run_update nvm install --lts --reinstall-packages-from=current
+    if command -v nvm >/dev/null 2>&1; then
+        run_update git -C "$NVM_DIR" fetch --tags origin
+        run_update git -C "$NVM_DIR" switch --detach \
+            "$(git -C "$NVM_DIR" tag --sort=-v:refname | head -n 1)"
+        . "$NVM_DIR/nvm.sh"
+        [ "$(nvm current)" = "$(nvm version-remote --lts)" ] ||
+            run_update nvm install --lts --reinstall-packages-from=current
+    fi
     command -v npm >/dev/null 2>&1 &&
         run_update npm update -g
 
