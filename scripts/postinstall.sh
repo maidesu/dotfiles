@@ -676,39 +676,15 @@ export PATH="$PYENV_ROOT/bin:$HOME/.local/bin:$PATH"
 eval "$(pyenv init -)"
 
 # Install requested Python versions (skip if already installed)
-available_versions="$(pyenv install --list | sed 's/^[[:space:]]*//')"
-
-for minor in 3.11 3.12 3.13 3.14; do
-  latest="$(
-    printf '%s\n' "$available_versions" \
-      | grep -E "^${minor}\.[0-9]+$" \
-      | sort -V \
-      | tail -n1
-  )"
-
-  if [ -z "$latest" ]; then
-    echo "No installable version found for Python $minor" >&2
-    exit 1
-  fi
-
-  echo "Installing $latest"
-  pyenv install -s "$latest"
-done
+pyenv install -s 3.12 3.13 3.14 3.15
 
 # Set default (global) python
-default_minor="3.14"
-default="$(
-  printf '%s\n' "$available_versions" \
-    | grep -E "^${default_minor}\.[0-9]+$" \
-    | sort -V \
-    | tail -n1
-)"
-pyenv global "$default"
+pyenv global 3.14
 pyenv rehash
 
 # Install or update Poetry using the default python
 python -m pip install --upgrade pip setuptools wheel
-if ! command -v poetry >/dev/null 2>&1; then
+if ! poetry --version >/dev/null 2>&1; then
   curl -sSL https://install.python-poetry.org | python -
 fi
 poetry self update --no-interaction
