@@ -115,6 +115,15 @@ u()
     return "$status"
 }
 
+map()
+{
+    local dev
+    xinput list --name-only | grep -E '^Wacom .* Pen (stylus|eraser)$' |
+        while read -r dev; do
+            xsetwacom --set "$dev" MapToOutput HEAD-0
+        done
+}
+
 solo()
 {
     local connectors=(
