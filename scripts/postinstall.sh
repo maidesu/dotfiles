@@ -262,7 +262,6 @@ step_i3()
 {
     apt install -y \
         i3-wm \
-        i3blocks \
         i3lock \
         suckless-tools \
         xorg \
